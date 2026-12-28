@@ -55,6 +55,27 @@ namespace SupportDesk.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SupportDesk.RefundRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Refunds");
+                });
+
             modelBuilder.Entity("SupportDesk.Ticket", b =>
                 {
                     b.Property<int>("Id")

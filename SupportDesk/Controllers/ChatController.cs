@@ -26,7 +26,38 @@ public class ChatController(AppDbContext db, IChatClient ai, IMemoryCache cache)
 
             return order?.Status ?? "Order not found";
         }
+        [Description("Creates a refund request. Use only when the user explicitly asks for a refund and gives an order number")]
+        async Task<string> RequestRefund(int orderId)
+        {
+            var owns = await db.Orders.AnyAsync(
+                o => o.Id == orderId && o.CustomerId == customerId);
+            if (!owns) return "Order not found";
 
+            if (await db.Refunds.AnyAsync(r => r.OrderId == orderId))
+                return "A refund request already exists for this order";
+
+            db.Refunds.Add(new RefundRequest { OrderId = orderId, Reason = req.Question });
+            await db.SaveChangesAsync();
+
+            return "Request created. It is pending employee approval";
+        }
+        [Description("Gets the status of a refund request by order number. Use when the user asks whether their money was refunded")]
+        async Task<string> GetRefundStatus(int orderId)
+        {
+            var owns = await db.Orders.AnyAsync(
+                o => o.Id == orderId && o.CustomerId == customerId);
+            if (!owns) return "Order not found";
+
+            var refund = await db.Refunds.FirstOrDefaultAsync(r => r.OrderId == orderId);
+
+            return refund?.Status switch
+            {
+                RefundStatus.Pending => "طلب الاسترجاع لسه مستني موافقة الموظف",
+                RefundStatus.Approved => "تمت الموافقة على الاسترجاع، والمبلغ يرجع خلال 7 أيام عمل",
+                RefundStatus.Rejected => "طلب الاسترجاع اترفض",
+                _ => "مفيش طلب استرجاع للأوردر ده"
+            };
+        }
         [Description("Gets all orders of the current user. Use when no order number is given")]
         async Task<string> GetMyOrders()
         {
@@ -59,10 +90,12 @@ public class ChatController(AppDbContext db, IChatClient ai, IMemoryCache cache)
         {
             Temperature = 0,
             Tools =
-            [
-                AIFunctionFactory.Create(GetOrderStatus),
-                AIFunctionFactory.Create(GetMyOrders)
-            ]
+    [
+        AIFunctionFactory.Create(GetOrderStatus),
+        AIFunctionFactory.Create(GetMyOrders),
+        AIFunctionFactory.Create(RequestRefund),
+        AIFunctionFactory.Create(GetRefundStatus)
+    ]
         });
 
         List<ChatMessage> updated =
@@ -72,6 +105,7 @@ public class ChatController(AppDbContext db, IChatClient ai, IMemoryCache cache)
 
         return new ChatAnswer(conversationId, response.Text);
     }
+   
 }
 
 public record ChatQuestion(string Question, string? ConversationId = null);

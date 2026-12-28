@@ -6,6 +6,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<RefundRequest> Refunds => Set<RefundRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
