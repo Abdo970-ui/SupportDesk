@@ -11,6 +11,8 @@ public class Ticket
     public TicketCategory? Category { get; set; }
     public TicketPriority? Priority { get; set; }
     public string? Summary { get; set; }
+    [JsonIgnore]
+    public float[]? Embedding { get; set; }
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<TicketCategory>))]

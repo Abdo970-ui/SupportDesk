@@ -14,7 +14,9 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services
     .AddChatClient(new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"))
     .UseFunctionInvocation();
-
+builder.Services.AddMemoryCache();
+builder.Services.AddEmbeddingGenerator(
+    new OllamaApiClient(new Uri("http://localhost:11434"), "bge-m3"));
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

@@ -67,6 +67,9 @@ namespace SupportDesk.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("Embedding")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("Priority")
                         .HasColumnType("INTEGER");
 

@@ -6,7 +6,10 @@ namespace SupportDesk.Controllers;
 
 [ApiController]
 [Route("tickets")]
-public class TicketsController(AppDbContext db, IChatClient ai) : ControllerBase
+public class TicketsController(
+    AppDbContext db,
+    IChatClient ai,
+    IEmbeddingGenerator<string, Embedding<float>> embedder) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<Ticket>> Create(CreateTicket req)
@@ -41,6 +44,9 @@ public class TicketsController(AppDbContext db, IChatClient ai) : ControllerBase
         ticket.Priority = analysis.Priority;
         ticket.Summary = analysis.Summary;
 
+        var vector = await embedder.GenerateVectorAsync(req.Text);
+        ticket.Embedding = vector.ToArray();
+
         db.Tickets.Add(ticket);
         await db.SaveChangesAsync();
 
@@ -56,6 +62,36 @@ public class TicketsController(AppDbContext db, IChatClient ai) : ControllerBase
     {
         var ticket = await db.Tickets.FindAsync(id);
         return ticket is null ? NotFound() : ticket;
+    }
+    [HttpGet("{id:int}/similar")]
+    public async Task<IActionResult> GetSimilar(int id)
+    {
+        var ticket = await db.Tickets.FindAsync(id);
+        if (ticket?.Embedding is null)
+            return NotFound("Ticket not found or has no embedding.");
+
+        var others = await db.Tickets.Where(t => t.Id != id).ToListAsync();
+
+        var similar = others
+            .Where(t => t.Embedding is not null)
+            .Select(t => new { t.Id, t.Text, Score = Cosine(ticket.Embedding, t.Embedding!) })
+            .Where(x => x.Score >= 0.50)
+            .OrderByDescending(x => x.Score)
+            .Take(3);
+
+        return Ok(similar);
+    }
+
+    private static double Cosine(float[] a, float[] b)
+    {
+        double dot = 0, magA = 0, magB = 0;
+        for (var i = 0; i < a.Length; i++)
+        {
+            dot += a[i] * b[i];
+            magA += a[i] * a[i];
+            magB += b[i] * b[i];
+        }
+        return dot / (Math.Sqrt(magA) * Math.Sqrt(magB));
     }
 }
 
