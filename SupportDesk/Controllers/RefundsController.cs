@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace SupportDesk.Controllers;
 
 [ApiController]
 [Route("refunds")]
+[Authorize(Roles = "Employee")]
 public class RefundsController(AppDbContext db) : ControllerBase
 {
     [HttpGet]

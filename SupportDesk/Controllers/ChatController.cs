@@ -1,13 +1,16 @@
-﻿using System.ComponentModel;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Memory;
+using System.ComponentModel;
+using System.Security.Claims;
 
 namespace SupportDesk.Controllers;
 
 [ApiController]
 [Route("chat")]
+[Authorize(Roles = "Customer")]
 public class ChatController(AppDbContext db, IChatClient ai, IMemoryCache cache) : ControllerBase
 {
     [HttpPost]
@@ -15,8 +18,7 @@ public class ChatController(AppDbContext db, IChatClient ai, IMemoryCache cache)
     {
         if (string.IsNullOrWhiteSpace(req.Question))
             return BadRequest("Question is required.");
-
-        const int customerId = 1; // مؤقتاً لحد ما نضيف Authentication
+        var customerId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         [Description("Gets the status of an order by its order number")]
         async Task<string> GetOrderStatus(int orderId)

@@ -26,7 +26,7 @@ public class PolicyStore(
 
         return _chunks
             .OrderByDescending(c => Cosine(query, c.Vector))
-            .Take(4)
+            .Take(1)
             .Select(c => c.Text)
             .ToList();
     }

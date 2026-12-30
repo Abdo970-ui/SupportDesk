@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
 
 namespace SupportDesk.Controllers;
 
 [ApiController]
 [Route("policies")]
+[Authorize]
 public class PoliciesController(PolicyStore store, IChatClient ai) : ControllerBase
 {
     [HttpPost("ask")]
